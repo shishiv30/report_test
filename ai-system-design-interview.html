@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="mul">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GenAI 系统设计学习笔记 | GenAI system design study notes (bilingual)</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --text: #e7ecf3;
+      --muted: #9aa7b8;
+      --accent: #5b9bd5;
+      --accent2: #70c1a3;
+      --border: #2d3a4d;
+      --code-bg: #121a24;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      font-size: 1rem;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 1.25rem 1.5rem 4rem; }
+    /* Sticky nav + lang bar: keep hash targets visible */
+    section[id] { scroll-margin-top: 6.75rem; }
+    h3.bilingual-title[id] { scroll-margin-top: 6.75rem; }
+    .layout-legend {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 0 0 1rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+    }
+    .bilingual-title {
+      font-size: 1.25rem;
+      margin: 2.25rem 0 0.75rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid var(--border);
+      color: #fff;
+    }
+    #about-book .bilingual-title { border-top: none; padding-top: 0; margin-top: 0; }
+    .bilingual-title .title-sep { color: var(--muted); font-weight: 400; }
+    .bilingual-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem 1.25rem;
+      align-items: start;
+      margin-bottom: 0.5rem;
+    }
+    @media (max-width: 960px) {
+      .bilingual-grid { grid-template-columns: 1fr; }
+    }
+    .lang-block {
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(18, 26, 36, 0.55);
+      min-width: 0;
+    }
+    .lang-block[lang="zh-Hans"] {
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+      border-left: 3px solid var(--accent2);
+    }
+    .lang-block[lang="en"] {
+      border-left: 3px solid var(--accent);
+    }
+    /* Single-language view: hide opposite column + shared separators/titles */
+    body.view-en .lang-block[lang="zh-Hans"],
+    body.view-en .layout-legend > [lang="zh-Hans"],
+    body.view-en .layout-legend > .title-sep,
+    body.view-en header [lang="zh-Hans"],
+    body.view-en header .title-sep,
+    body.view-en .bilingual-title [lang="zh-Hans"],
+    body.view-en .bilingual-title > .title-sep,
+    body.view-en details summary [lang="zh-Hans"],
+    body.view-en details summary > .title-sep,
+    body.view-en nav a [lang="zh-Hans"],
+    body.view-en nav a > .title-sep,
+    body.view-en .lang-switcher-hint [lang="zh-Hans"],
+    body.view-en .lang-switcher-hint > .title-sep {
+      display: none !important;
+    }
+    body.view-zh .lang-block[lang="en"],
+    body.view-zh .layout-legend > [lang="en"],
+    body.view-zh .layout-legend > .title-sep,
+    body.view-zh header [lang="en"],
+    body.view-zh header .title-sep,
+    body.view-zh .bilingual-title [lang="en"],
+    body.view-zh .bilingual-title > .title-sep,
+    body.view-zh details summary [lang="en"],
+    body.view-zh details summary > .title-sep,
+    body.view-zh nav a [lang="en"],
+    body.view-zh nav a > .title-sep,
+    body.view-zh .lang-switcher-hint [lang="en"],
+    body.view-zh .lang-switcher-hint > .title-sep {
+      display: none !important;
+    }
+    body.view-en .bilingual-grid,
+    body.view-zh .bilingual-grid {
+      grid-template-columns: 1fr;
+    }
+    .lang-switcher {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem 0.5rem;
+      margin-bottom: 0.65rem;
+      padding-bottom: 0.65rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+    .lang-switcher-hint { color: var(--muted); margin-right: 0.15rem; }
+    .lang-switcher button {
+      font: inherit;
+      cursor: pointer;
+      padding: 0.35rem 0.7rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+    }
+    .lang-switcher button:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .lang-switcher button.is-active {
+      background: rgba(91, 155, 213, 0.22);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .lang-block h3 { margin-top: 0.75rem; }
+    .lang-block h3:first-child { margin-top: 0; }
+    .mermaid-caption { font-size: 0.88rem; color: var(--muted); margin: 0.35rem 0 0.75rem; }
+    header {
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+    }
+    h1 { font-size: 1.65rem; font-weight: 650; margin: 0 0 0.35rem; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; margin: 0; }
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(15, 20, 25, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      margin: 0 -1.5rem 1.5rem;
+      padding: 0.65rem 1.5rem;
+    }
+    nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; }
+    nav a { color: var(--accent); text-decoration: none; font-size: 0.88rem; }
+    nav a:hover { text-decoration: underline; }
+    .lang-block a { color: var(--accent); text-decoration: none; }
+    .lang-block a:hover { text-decoration: underline; }
+    h3 { font-size: 1.05rem; margin: 1.5rem 0 0.5rem; color: var(--accent2); }
+    h4 {
+      font-size: 0.98rem;
+      margin: 1.15rem 0 0.4rem;
+      color: #c5d4e6;
+      font-weight: 650;
+    }
+    details {
+      margin: 0.75rem 0;
+      padding: 0.5rem 0.75rem;
+      background: rgba(26, 35, 50, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+    details[open] summary { margin-bottom: 0.5rem; }
+    p { margin: 0.65rem 0; color: var(--text); }
+    .muted { color: var(--muted); font-size: 0.92rem; }
+    .callout {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      margin: 1rem 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      margin: 1rem 0;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.5rem 0.6rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--panel); color: var(--accent); font-weight: 600; }
+    tr:nth-child(even) td { background: rgba(26, 35, 50, 0.45); }
+    ul, ol { margin: 0.5rem 0 0.5rem 1.2rem; padding: 0; }
+    li { margin: 0.25rem 0; }
+    pre, code {
+      font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, monospace;
+      font-size: 0.84rem;
+    }
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.85rem 1rem;
+      overflow-x: auto;
+      margin: 0.75rem 0;
+    }
+    code { color: #c9d6ea; }
+    .mermaid { background: #fafafa; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+    .pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      margin: 1rem 0;
+    }
+    @media (max-width: 640px) { .pillars { grid-template-columns: 1fr; } }
+    .pillar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      text-align: center;
+    }
+    .pillar strong { display: block; color: var(--accent); margin-bottom: 0.35rem; }
+    .bar {
+      height: 8px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      margin-top: 0.5rem;
+      opacity: 0.85;
+    }
+    footer {
+      margin-top: 3rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    @media print {
+      nav { position: static; background: #fff; color: #000; }
+      body { background: #fff; color: #000; }
+      .mermaid { background: #fff; }
+    }
+  </style>
+</head>
+<body class="view-both">
+  <script>
+    (function () {
+      var v = "both";
+      try {
+        var s = localStorage.getItem("learningReportLangView");
+        if (s === "en" || s === "zh" || s === "both") v = s;
+      } catch (e) {}
+      document.body.className = "view-" + v;
+      document.documentElement.lang = v === "zh" ? "zh-Hans" : v === "en" ? "en" : "mul";
+    })();
+  </script>
+  <div class="wrap">
+    <header>
+      <h1><span lang="en">GenAI system design — learning report</span><span class="title-sep"> · </span><span lang="zh-Hans">生成式 AI 系统设计 — 学习报告</span></h1>
+      <p class="subtitle" lang="en">Bilingual study notes from the exported corpus (<code>corpus.md</code>) of a GenAI / ML system design interview guide. Not a substitute for the original book.</p>
+      <p class="subtitle" lang="zh-Hans">本文档为双语学习笔记，基于可搜索 PDF 导出的 <code>corpus.md</code> 整理，面向「生成式 AI 系统设计与面试」场景；不能替代原书全文。</p>
+    </header>
+
+    <p class="layout-legend"><span lang="en"><strong>Layout:</strong> two columns (EN | 中文) on wide screens; stacked EN then 中文 on narrow. Use the <strong>language buttons</strong> in the nav to show English only, 中文 only, or both. Mermaid diagrams use English node labels for parser stability; Chinese captions sit below each figure. Code and formulas stay in English.</span><span class="title-sep"> · </span><span lang="zh-Hans"><strong>排版：</strong>宽屏双栏（左英右简中），窄屏单列先英后中。导航栏<strong>语言按钮</strong>可切换仅英文、仅中文或双语。流程图为英文节点（避免 Mermaid 与 CJK 混排问题），图下附中文说明。代码与数学式保持英文。</span></p>
+
+    <nav aria-label="On this page">
+      <div class="lang-switcher" role="toolbar" aria-label="Content language">
+        <span class="lang-switcher-hint"><span lang="en">View</span><span class="title-sep"> · </span><span lang="zh-Hans">显示</span></span>
+        <button type="button" data-lang-view="both" aria-pressed="true">Both · 双语</button>
+        <button type="button" data-lang-view="en" aria-pressed="false">English</button>
+        <button type="button" data-lang-view="zh" aria-pressed="false">中文</button>
+      </div>
+      <ul>
+        <li><a href="#about-book"><span lang="en">About book</span><span class="title-sep"> / </span><span lang="zh-Hans">关于本书</span></a></li>
+        <li><a href="#overview"><span lang="en">Overview</span><span class="title-sep"> / </span><span lang="zh-Hans">总览</span></a></li>
+        <li><a href="#foundations"><span lang="en">Foundations</span><span class="title-sep"> / </span><span lang="zh-Hans">基础</span></a></li>
+        <li><a href="#framework"><span lang="en">Framework</span><span class="title-sep"> / </span><span lang="zh-Hans">面试框架</span></a></li>
+        <li><a href="#interview-playbook"><span lang="en">Playbook</span><span class="title-sep"> / </span><span lang="zh-Hans">面试表达</span></a></li>
+        <li><a href="#lifecycle"><span lang="en">Lifecycle</span><span class="title-sep"> / </span><span lang="zh-Hans">生命周期</span></a></li>
+        <li><a href="#cheats"><span lang="en">Cheat sheets</span><span class="title-sep"> / </span><span lang="zh-Hans">速查</span></a></li>
+        <li><a href="#roadmap"><span lang="en">Roadmap</span><span class="title-sep"> / </span><span lang="zh-Hans">章节路线</span></a></li>
+        <li><a href="#eval"><span lang="en">Eval &amp; safety</span><span class="title-sep"> / </span><span lang="zh-Hans">评测与安全</span></a></li>
+        <li><a href="#appendix"><span lang="en">Appendix</span><span class="title-sep"> / </span><span lang="zh-Hans">附录</span></a></li>
+      </ul>
+    </nav>
+
+    <section id="about-book">
+      <h2 class="bilingual-title"><span lang="en">About the book</span><span class="title-sep"> / </span><span lang="zh-Hans">关于本书</span></h2>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <p><strong>Positioning.</strong> The source text is a GenAI-focused <em>ML system design interview</em> book: it complements classical interview topics (search, recommendations) by walking through generative systems end-to-end — email completion, translation, assistants, captioning, RAG over documents, face and high-res image generation, text-to-image diffusion, personalization (DreamBooth-style), and text-to-video with latent diffusion.</p>
+          <p><strong>Pedagogical pattern.</strong> Every chapter reuses the <em>same seven-step lifecycle</em> (clarify → frame as ML task → data → model → evaluation → overall system design → deployment/monitoring) so you practice a repeatable whiteboard script instead of memorizing disconnected trivia.</p>
+          <h3>Suggested reading order (interview prep)</h3>
+          <ol>
+            <li>Memorize the framework + lifecycle scripts (this HTML, sections Framework + Lifecycle).</li>
+            <li>Text-heavy products: Ch.2 (Smart Compose), Ch.4 (assistant), Ch.6 (RAG).</li>
+            <li>Vision / generation: Ch.5 (captioning), Ch.9 (T2I), Ch.11 (T2V); add Ch.7–8 when asked about faces or high-res AR.</li>
+            <li>Ch.3 when you need encoder–decoder fluency (translation / seq2seq).</li>
+          </ol>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <p><strong>定位。</strong>原著面向「生成式 AI 时代的 ML 系统设计面试」：在经典检索/推荐等主题之外，用完整案例串起邮件续写、机器翻译、对话助手、图像描述、文档 RAG、人脸与高分辨率图像生成、文生图扩散、个性化（DreamBooth 一类）以及潜空间文生视频等系统。</p>
+          <p><strong>教学法。</strong>各章反复套用同一套<strong>七步生命周期</strong>（澄清需求 → 形式化为 ML 任务 → 数据 → 模型 → 评测 → 整体系统设计 → 部署与监控），训练你在白板上有固定叙事，而不是堆砌孤立知识点。</p>
+          <h3>建议阅读顺序（面试向）</h3>
+          <ol>
+            <li>背熟框架与生命周期「提问脚本」（见本文「面试框架」「生命周期」）。</li>
+            <li>偏文本产品：第 2 章（Smart Compose）、第 4 章（助手）、第 6 章（RAG）。</li>
+            <li>视觉/生成：第 5 章（描述）、第 9 章（文生图）、第 11 章（文生视频）；若追问人脸/高分辨率自回归，再补第 7–8 章。</li>
+            <li>需要编码器–解码器叙事时精读第 3 章（翻译/seq2seq）。</li>
+          </ol>
+        </div>
+      </div>
+      <h3 class="bilingual-title" style="font-size:1.05rem;border-top:1px solid var(--border);padding-top:1rem;margin-top:1.5rem;"><span lang="en">Glossary (EN → 中文)</span><span class="title-sep"> / </span><span lang="zh-Hans">术语对照</span></h3>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <table>
+            <thead><tr><th>Term</th><th>One-line meaning</th></tr></thead>
+            <tbody>
+              <tr><td>RAG</td><td>Retrieve documents/chunks, condition an LLM on them, cite sources.</td></tr>
+              <tr><td>CFG</td><td>Classifier-free guidance: push diffusion samples toward conditioning.</td></tr>
+              <tr><td>LDM</td><td>Latent diffusion: denoise in VAE latent space, not raw pixels.</td></tr>
+              <tr><td>DiT</td><td>Diffusion Transformer backbone (often vs U-Net).</td></tr>
+              <tr><td>KV cache</td><td>Cache attention keys/values during autoregressive inference.</td></tr>
+              <tr><td>Beam search</td><td>Keep multiple partial hypotheses; good for translation accuracy.</td></tr>
+              <tr><td>LoRA / DreamBooth</td><td>Parameter-efficient vs identity-heavy personalization finetunes.</td></tr>
+              <tr><td>FID / FVD</td><td>Distributional distance for images / videos vs real samples.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <table>
+            <thead><tr><th>术语</th><th>一句话解释</th></tr></thead>
+            <tbody>
+              <tr><td>RAG（检索增强生成）</td><td>先检索文档块，再让 LLM 条件于证据生成，并可附引用。</td></tr>
+              <tr><td>CFG（无分类器引导）</td><td>在扩散步中把条件/无条件分数结合，增强对提示的贴合度。</td></tr>
+              <tr><td>LDM（潜变量扩散）</td><td>在 VAE 潜空间做扩散，降低像素域算力。</td></tr>
+              <tr><td>DiT</td><td>以 Transformer 为骨干的扩散模型，常与 U-Net 路线对比。</td></tr>
+              <tr><td>KV 缓存</td><td>自回归推理时缓存注意力 K/V，降低重复计算。</td></tr>
+              <tr><td>束搜索（beam search）</td><td>维护多条部分假设；翻译等任务常用以提高准确度。</td></tr>
+              <tr><td>LoRA / DreamBooth</td><td>轻量适配 vs 强调身份保持的个性化微调路线。</td></tr>
+              <tr><td>FID / FVD</td><td>图像/视频生成分布与真实样本的统计距离类指标。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="overview">
+      <h2 class="bilingual-title"><span lang="en">At a glance</span><span class="title-sep"> / </span><span lang="zh-Hans">总览</span></h2>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <p><strong>What the source material covers.</strong> Foundations of generative AI (discriminative vs generative), why large models work (data, capacity, compute, scaling laws), risks, and a structured ML-system-design interview workflow. Case studies span email completion, translation, chatbots, captioning, RAG, face and high-resolution image generation, text-to-image diffusion, personalization, and text-to-video.</p>
+          <h3>Who it is for</h3>
+          <ul>
+            <li><strong>ML engineers / data scientists</strong> preparing for GenAI-heavy system design interviews.</li>
+            <li><strong>Builders</strong> who need a vocabulary for clarifying vague prompts and naming latency/quality/cost trade-offs.</li>
+            <li><strong>Readers of classical ML system design material</strong> extending into multimodal and generative pipelines.</li>
+          </ul>
+          <h3>Corpus vs PDF</h3>
+          <p><code>corpus.md</code> is page-aligned but sometimes noisy; use the searchable PDF for exact figures/tables. <code>corpus_review_report.md</code> flags high-lint pages — open PDF side-by-side there.</p>
+          <h3>Study workflow</h3>
+          <ol>
+            <li><strong>First pass (~90 min):</strong> memorize the seven-step diagram + lifecycle scripts.</li>
+            <li><strong>Second pass:</strong> one chapter per session; draw your own diagram before reading the cheat sheets.</li>
+            <li><strong>Mocks:</strong> 2 min clarifying questions + 5 min on data/model/eval per chapter.</li>
+          </ol>
+          <div class="callout">
+            <p><strong>How to use this HTML.</strong> If you cannot state <em>I/O, primary metrics, main services, and two failure modes</em> for a system, revisit that chapter in the book.</p>
+            <p class="muted" style="margin-bottom:0">Keep interview numbers aligned with the interviewer’s scenario; this document stays mostly qualitative.</p>
+          </div>
+          <p class="muted">Files: <code>corpus.md</code>, <code>ai-system-design-interview-1_searchable.pdf</code>, <code>corpus_review_report.md</code>.</p>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <p><strong>内容范围。</strong>涵盖生成式 AI 基础（判别式/生成式）、大模型为何可行（数据、容量、算力、扩展律）、风险，以及可复用的 ML 系统设计面试流程；案例包括邮件续写、翻译、聊天机器人、图像描述、RAG、人脸与高分辨率生成、文生图扩散、个性化与文生视频等。</p>
+          <h3>适合谁</h3>
+          <ul>
+            <li>准备<strong>偏 GenAI 的系统设计面试</strong>的 ML 工程师与数据科学家。</li>
+            <li>需要把模糊需求问清楚、并能把<strong>延迟/质量/成本</strong>说透的搭建者。</li>
+            <li>已读过经典 ML 系统设计资料、要补<strong>多模态与生成链路</strong>的读者。</li>
+          </ul>
+          <h3>语料与 PDF</h3>
+          <p><code>corpus.md</code> 按页对齐便于检索，但偶有断词/公式损坏；需要图表与原文措辞时请对照 <code>ai-system-design-interview-1_searchable.pdf</code>。<code>corpus_review_report.md</code> 标出的高 lint 页建议<strong>双开 PDF</strong>阅读。</p>
+          <h3>学习节奏</h3>
+          <ol>
+            <li><strong>第一遍（约 90 分钟）：</strong>默写七步框架图与生命周期提问清单。</li>
+            <li><strong>第二遍：</strong>每次一章，先自画架构与指标，再对照速查。</li>
+            <li><strong>模拟面试：</strong>每章练 2 分钟澄清 + 5 分钟数据/模型/评测深挖。</li>
+          </ol>
+          <div class="callout">
+            <p><strong>使用方式。</strong>若对任一系统说不出<strong>输入输出、主指标、核心服务、两个故障模式</strong>，请回到原书该章补强。</p>
+            <p class="muted" style="margin-bottom:0">面试中的数字与 SLA 以考官设定为准；本文以概念为主。</p>
+          </div>
+          <p class="muted">相关文件：<code>corpus.md</code>、<code>ai-system-design-interview-1_searchable.pdf</code>、<code>corpus_review_report.md</code>。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="foundations">
+      <h2 class="bilingual-title"><span lang="en">Core foundations</span><span class="title-sep"> / </span><span lang="zh-Hans">核心基础</span></h2>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <p>Interviewers often start with “what is GenAI?” or “when is generation the right tool?” Your answer should connect <strong>task shape</strong> (prediction vs synthesis), <strong>data regime</strong> (labeled vs self-supervised), and <strong>product risks</strong> (hallucination, policy, cost).</p>
+          <h3>Discriminative vs generative</h3>
+          <table>
+            <thead>
+              <tr><th>Family</th><th>What is learned</th><th>Typical goal</th><th>Examples</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Discriminative</td>
+                <td>Decision boundaries or <em>P(Y | X)</em> (classification, ranking, regression)</td>
+                <td>Assign labels or scores to <em>given</em> inputs</td>
+                <td>Fraud detection, recommendations, object detection, sentiment</td>
+              </tr>
+              <tr>
+                <td>Generative</td>
+                <td>Data distribution <em>P(X)</em> or joint <em>P(X,Y)</em>; sampling produces new <em>X</em></td>
+                <td>Synthesize plausible new content conditioned (optionally) on context</td>
+                <td>Chatbots, T2I, T2V, speech synthesis, code generation, summarization</td>
+              </tr>
+            </tbody>
+          </table>
+          <p><strong>Interview nuance.</strong> Many products mix both: a <em>discriminative</em> safety classifier filters prompts/responses around a <em>generative</em> core. Retrieval (nearest neighbors in embedding space) is often discriminative scoring even when the final answer is generative.</p>
+          <h3>Self-supervised data (why “internet scale” is possible)</h3>
+          <p>Classical supervised learning needs expensive labels. Large language (and some vision) models instead use objectives on unlabeled text or images: next-token prediction, masked token reconstruction, contrastive alignment, etc. That unlocks huge corpora but forces you to discuss <strong>quality control</strong> (toxicity, PII, duplication, domain mismatch) because scale amplifies defects.</p>
+          <h3>Why modern GenAI “works” (three pillars + infrastructure)</h3>
+          <div class="pillars">
+            <div class="pillar"><strong>Data</strong> Huge web-scale corpora; self-supervised objectives reduce reliance on manual labels.<div class="bar" style="width:100%"></div></div>
+            <div class="pillar"><strong>Model capacity</strong> Billions of parameters; expressivity for long-range structure.<div class="bar" style="width:92%"></div></div>
+            <div class="pillar"><strong>Compute</strong> GPUs/TPUs, distributed training, mixed precision — make large runs feasible.<div class="bar" style="width:88%"></div></div>
+          </div>
+          <p><strong>Scaling laws (sound bite + follow-up).</strong> Empirically, loss improves smoothly with more compute when you scale <em>model size</em>, <em>dataset size (tokens)</em>, and training budget together; architecture tweaks often matter less than “are we in the compute-efficient regime?” Follow-up you should invite: <em>“Under a fixed inference latency budget, we might prefer smaller models + more test-time compute or retrieval, not a bigger model.”</em></p>
+          <p><strong>Parameters vs FLOPs vs memory.</strong> Parameters drive footprint (weights + optimizer states during training). FLOPs proxy work per token or per diffusion step — important for cost projections. KV cache and activation memory often dominate LLM <em>inference</em> for long contexts; say that aloud when discussing chat products.</p>
+          <p><strong>Infrastructure story (one sentence).</strong> Specialized accelerators + data-parallel and model-parallel training made billion-parameter runs practical; without that, the same algorithms would remain research curiosities.</p>
+          <h3>Risks and limitations (pair risk → mitigation)</h3>
+          <table>
+            <thead>
+              <tr><th>Risk</th><th>Why it matters in production</th><th>Typical mitigations (design talking points)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Ethics / bias / IP</td><td>Harmful skew, memorized licensed text, abusive user outcomes</td><td>Balanced datasets, filters, attribution, policy layers, allow/block lists</td></tr>
+              <tr><td>Misinformation</td><td>Confident wrong answers erode trust</td><td>RAG with citations, uncertainty phrasing, human review, task-specific evals</td></tr>
+              <tr><td>Environmental cost</td><td>Training and wide inference burn power</td><td>Distillation, smaller models, caching, batching, region-aware scheduling</td></tr>
+              <tr><td>Security</td><td>Prompt injection, exfiltration via tools, jailbreaks</td><td>Tool sandboxing, output scanners, separate trust boundaries for retrieval</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <p>面试常问「什么是 GenAI？」「何时该用生成？」要把<strong>任务形态</strong>（判别/预测 vs 合成）、<strong>数据范式</strong>（有监督 vs 自监督）与<strong>产品风险</strong>（幻觉、合规、成本）串成一条逻辑链。</p>
+          <h3>判别式 vs 生成式</h3>
+          <table>
+            <thead>
+              <tr><th>类型</th><th>学什么</th><th>典型目标</th><th>例子</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>判别式</td>
+                <td>决策边界或 <em>P(Y|X)</em>（分类、排序、回归）</td>
+                <td>对<strong>给定输入</strong>打标签或打分</td>
+                <td>反欺诈、推荐、目标检测、情感分析</td>
+              </tr>
+              <tr>
+                <td>生成式</td>
+                <td>建模 <em>P(X)</em> 或联合 <em>P(X,Y)</em>；采样得到新样本</td>
+                <td>在（可选）条件下合成新内容</td>
+                <td>对话、文生图/视频、语音合成、代码生成、摘要</td>
+              </tr>
+            </tbody>
+          </table>
+          <p><strong>面试加分点。</strong>真实产品常混合：围绕<strong>生成核心</strong>外再叠<strong>判别式</strong>安全分类器；检索打分本身也常是判别式，而最终回答由生成模型完成。</p>
+          <h3>自监督数据（为何能「互联网规模」）</h3>
+          <p>传统监督依赖昂贵标注；大语言/部分视觉模型用无标注数据的下一词预测、掩码重建、对比学习等目标，换来自监督规模优势，但必须讨论<strong>数据治理</strong>（毒性、PII、重复、域偏移）——规模会放大脏数据伤害。</p>
+          <h3>现代 GenAI 为何可行（三支柱 + 基础设施）</h3>
+          <div class="pillars">
+            <div class="pillar"><strong>数据</strong> 海量语料 + 自监督，降低对人工标注依赖。<div class="bar" style="width:100%"></div></div>
+            <div class="pillar"><strong>模型容量</strong> 数十亿参数级表达力，捕捉长程结构。<div class="bar" style="width:92%"></div></div>
+            <div class="pillar"><strong>算力</strong> GPU/TPU、分布式、混合精度，使大训练可落地。<div class="bar" style="width:88%"></div></div>
+          </div>
+          <p><strong>扩展律（话术 + 追问）。</strong>经验上同步增大<strong>模型规模、数据（token）量与训练算力</strong>，损失常平滑下降；架构细节往往次于「是否处在算力高效区间」。可主动追问：<em>「推理延迟锁死时，可能选更小模型 + 检索/测试时算力，而不是一味变大。」</em></p>
+          <p><strong>参数量 / FLOPs / 显存。</strong>参数与优化器状态决定训练 footprint；FLOPs 近似每 token 或每扩散步成本；对话产品要提到<strong>KV 缓存与激活显存</strong>在长上下文推理里常占主导。</p>
+          <p><strong>基础设施一句话。</strong>专用加速器 + 数据并行/模型并行，使超大模型训练工程化；缺了这一层，同样算法只能停留在论文玩具规模。</p>
+          <h3>风险与缓解（成对记忆）</h3>
+          <table>
+            <thead>
+              <tr><th>风险</th><th>线上为何致命</th><th>设计侧缓解（可口述）</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>伦理/偏见/IP</td><td>分布偏移、记忆版权文本、有害输出</td><td>均衡数据、过滤、署名/版权策略、策略层、黑白名单</td></tr>
+              <tr><td>错误信息</td><td>自信胡说摧毁信任</td><td>RAG+引用、不确定措辞、人工复核、任务评测</td></tr>
+              <tr><td>环境成本</td><td>训练与大规模推理耗电</td><td>蒸馏、小模型、缓存、批处理、区域调度</td></tr>
+              <tr><td>安全</td><td>提示注入、工具链外泄、越狱</td><td>工具沙箱、输出扫描、检索与生成信任边界分离</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="framework">
+      <h2 class="bilingual-title"><span lang="en">Interview framework (spine of the book)</span><span class="title-sep"> / </span><span lang="zh-Hans">面试框架（全书主轴）</span></h2>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <p>The book advocates a fixed <strong>sequence of steps</strong> so your answer stays organized. Disorganized rambling hides signal; interviewers want to see how you decompose ambiguity.</p>
+          <p><strong>Why this order.</strong> Requirements and task framing prevent you from over-engineering the wrong problem. Data and model discussions are grounded once I/O and constraints exist. Evaluation gates quality before you draw boxes and arrows for production. System design then stitches real services; deployment closes the loop with monitoring and safe iteration.</p>
+          <p><strong>Timeboxing tip.</strong> In a 45-minute round, spend the first <strong>5–8 minutes</strong> only on clarification + framing; jumping to U-Net details early reads as evading product thinking.</p>
+          <p><strong>Iteration (mention explicitly).</strong> Real projects loop: offline eval reveals gaps → data or labeling fix → retrain → shadow traffic → partial rollout. Saying “we’d iterate here” after evaluation buys credibility.</p>
+          <p class="muted">Figures below load Mermaid from jsDelivr once; tables and text work fully offline.</p>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <p>原著强调用<strong>固定步骤顺序</strong>组织答案，避免发散叙述掩盖思路；面试官要看你如何拆解含糊需求。</p>
+          <p><strong>顺序含义。</strong>先澄清与形式化，避免做错题；在明确 I/O 与约束后再谈数据与模型；先评测质量再画生产级系统框图；最后用部署与监控闭环迭代。</p>
+          <p><strong>时间分配。</strong>45 分钟轮次里，前 <strong>5–8 分钟</strong>只用于澄清 + 任务定义；一上来就钻 U-Net 细节会显得回避产品思考。</p>
+          <p><strong>迭代闭环。</strong>离线评测暴露缺口 → 修数据/标注 → 重训 → 影子流量 → 灰度发布；在「评测」后主动提迭代很加分。</p>
+          <p class="muted">下方 Mermaid 从 jsDelivr 加载一次；表格与正文可完全离线阅读。</p>
+        </div>
+      </div>
+      <div class="mermaid">
+flowchart LR
+  A[Clarify requirements] --> B[Frame as ML task]
+  B --> C[Data preparation]
+  C --> D[Model development]
+  D --> E[Evaluation]
+  E --> F[Overall ML system design]
+  F --> G[Deployment and monitoring]
+      </div>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <p class="mermaid-caption"><strong>Figure.</strong> Canonical seven-step lifecycle used repeatedly across chapters.</p>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <p class="mermaid-caption"><strong>图示说明。</strong>七步生命周期：澄清需求 → 形式化为 ML 任务 → 数据准备 → 模型开发 → 评测 → 整体 ML 系统设计 → 部署与监控；各章案例都按此骨架展开。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="interview-playbook">
+      <h2 class="bilingual-title"><span lang="en">Interview playbook — questions &amp; conclusions</span><span class="title-sep"> / </span><span lang="zh-Hans">面试口述 playbook — 提问与收束</span></h2>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <p>This section turns the lifecycle into <strong>what to say in the room</strong>: which questions earn you credibility in the opening minutes, when to pause mid-design before over-committing, and how to <strong>close with a scorable conclusion</strong> (assumptions + default + pivot) instead of trailing off.</p>
+          <p>Like the book’s introduction to Step 1, many prompts are <strong>intentionally vague</strong> (“design an image generation system…”). Your opening move is to ask questions until needs split into <strong>functional</strong> (what the system must do for users—features, I/O, languages, feedback loops) and <strong>non-functional</strong> (how it must run—latency/throughput, fairness, security, scalability, cost, compliance, operability). The buckets under <a href="#playbook-clarify">Opening questions</a> below map to those two types; the same split appears in the <a href="#lifecycle">Lifecycle</a> table row for “Clarify requirements.”</p>
+          <p class="muted">Operationalizes <a href="#framework">Framework</a> (seven-step diagram) and Step 1 scripts in <a href="#lifecycle">Lifecycle</a>; use those for structure, use this for phrasing.</p>
+          <p class="muted">Jump: <a href="#playbook-clarify">Opening questions</a> · <a href="#playbook-mid">Mid-round checks</a> · <a href="#playbook-close">How to close</a></p>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <p>本节把生命周期落实为<strong>场上怎么说</strong>：开场问哪些问题显得专业、设计中何时该停下来确认、以及如何用<strong>可打分的收束</strong>（假设 + 默认方案 + 条件翻转）结束，而不是越讲越散。</p>
+          <p>与原著对「第 1 步」的引入一致，面试题干常<strong>故意含糊</strong>（如「设计一个图像生成系统…」）。开场目标是通过提问，把需求拆成<strong>功能需求</strong>（系统要为用户做什么：能力、输入输出、语种、交互与反馈等）与<strong>非功能需求</strong>（系统如何运行：延迟与吞吐、公平、安全、可扩展、成本、合规、可运维等）。下文 <a href="#playbook-clarify">澄清提问</a> 各小类可归入这两类；与 <a href="#lifecycle">生命周期</a> 表中「澄清需求」一行（功能 vs 非功能）同一套二分法。</p>
+          <p class="muted">与 <a href="#framework">面试框架</a>（七步图）及 <a href="#lifecycle">生命周期</a> 第 1 步脚本配套：前者定骨架，本节定话术。</p>
+          <p class="muted">跳转：<a href="#playbook-clarify">澄清提问</a> · <a href="#playbook-mid">中途确认</a> · <a href="#playbook-close">如何收束</a></p>
+        </div>
+      </div>
+
+      <h3 id="playbook-clarify" class="bilingual-title"><span lang="en">Clarifying questions (opening)</span><span class="title-sep"> / </span><span lang="zh-Hans">澄清提问（开场）</span></h3>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <p><strong>How to use.</strong> Aim for roughly <strong>5–10 high-signal questions</strong>; write answers as labeled <em>assumptions</em> on the board and ask “Does this match your intent?” before you draw heavy architecture.</p>
+          <h4>Product &amp; outcome</h4>
+          <ul>
+            <li>What user-visible outcome defines “success” (revenue, deflection, dwell, task completion, creative exports)?</li>
+            <li>Who owns the metric and what is the v1 bar vs “parity with competitor X”?</li>
+          </ul>
+          <h4>Users, traffic, geography</h4>
+          <ul>
+            <li>Who triggers the system (consumers, internal analysts, API partners)? Peak QPS / daily actives?</li>
+            <li>Any regional constraints (data residency, language markets, offline-only use)?</li>
+          </ul>
+          <h4>Latency, cost, SLAs</h4>
+          <ul>
+            <li>Latency SLOs you must hit (e.g. p95 time-to-first-token, end-to-end cap for suggestions)?</li>
+            <li>Inference budget (GPU hours, $/1k requests) and acceptable degradation modes when overloaded?</li>
+          </ul>
+          <h4>Data, privacy, compliance</h4>
+          <ul>
+            <li>May we retain prompts/outputs; PII handling; enterprise vs consumer rules; training on customer data?</li>
+            <li>Licensed vs user-uploaded content; audit / right-to-erasure expectations?</li>
+          </ul>
+          <h4>Languages, tone, accessibility</h4>
+          <ul>
+            <li>Languages/dialects; formal vs casual voice; accessibility (screen reader, captions)?</li>
+          </ul>
+          <h4>Safety &amp; abuse</h4>
+          <ul>
+            <li>Non-negotiable refusals; regulated domains; minors; jailbreak tolerance policy?</li>
+          </ul>
+          <h4>Evaluation &amp; launch path</h4>
+          <ul>
+            <li>Offline labels or rubrics available? Shadow traffic allowed? A/B or holdout constraints?</li>
+          </ul>
+          <h4>Org &amp; infra reality</h4>
+          <ul>
+            <li>On-prem only vs cloud; existing search/vector stack; vendor lock; team that will operate models?</li>
+          </ul>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <p><strong>用法。</strong>开场控制在约 <strong>5–10 个高信号问题</strong>；把对方回答写成白板上的<strong>假设</strong>并反问「这样理解对吗？」再展开大架构，避免一上来就画满框线。</p>
+          <h4>产品与结果</h4>
+          <ul>
+            <li>用户可见的「成功」是什么（收入、转人工率、停留、任务完成、导出作品等）？</li>
+            <li>指标归谁背？MVP 门槛 vs「要对标竞品 X」？</li>
+          </ul>
+          <h4>用户、流量、地域</h4>
+          <ul>
+            <li>谁触发系统（消费者、内部分析师、API 合作方）？峰值 QPS / 日活量级？</li>
+            <li>是否有地域/驻留、纯离线、仅内网等限制？</li>
+          </ul>
+          <h4>延迟、成本、SLO</h4>
+          <ul>
+            <li>必须满足的延迟（如 p95 首 token、端到端上限）？</li>
+            <li>推理预算（GPU 小时、每千次调用成本）与过载时的可接受降级？</li>
+          </ul>
+          <h4>数据、隐私、合规</h4>
+          <ul>
+            <li>提示词/输出能否留存；PII 规则；企业 vs 消费者；能否用客户数据训练？</li>
+            <li>版权素材 vs 用户上传；审计与删除权要求？</li>
+          </ul>
+          <h4>语言、语气、无障碍</h4>
+          <ul>
+            <li>语种/方言；正式/口语；读屏、字幕等无障碍要求？</li>
+          </ul>
+          <h4>安全与滥用</h4>
+          <ul>
+            <li>绝对拒答域；强监管场景；未成年人；对越狱/注入的容忍度？</li>
+          </ul>
+          <h4>评测与上线路径</h4>
+          <ul>
+            <li>是否有离线标注或量表；能否影子流量；A/B 或留存实验约束？</li>
+          </ul>
+          <h4>组织与基础设施</h4>
+          <ul>
+            <li>仅本地/可上云；是否已有搜索/向量库；供应商锁定；谁负责模型运维？</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 id="playbook-mid" class="bilingual-title"><span lang="en">Mid-round checks (before you lock a design)</span><span class="title-sep"> / </span><span lang="zh-Hans">中途确认（定案前）</span></h3>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <p>Frame these as <strong>“If X is unclear, ask before committing to Y.”</strong></p>
+          <ul>
+            <li><strong>RAG depth:</strong> Ask about <em>freshness vs latency</em> (minutes vs hours acceptable?) before you specify chunk size, rerankers, and multi-hop retrieval.</li>
+            <li><strong>Finetune vs prompts vs RAG:</strong> Ask about <em>data rights, update cadence, and budget for weight updates</em> before proposing full finetune.</li>
+            <li><strong>Beam vs stochastic decoding:</strong> Ask whether the product is <em>accuracy-first</em> (translation, compliance drafts) or <em>diversity-first</em> (ideation) before tuning beam width / temperature story.</li>
+            <li><strong>Diffusion / video cost:</strong> Ask target resolution, frame rate, and acceptable p95 latency <em>per step / per clip</em> before naming step counts, latent resolution, or two-stage super-res.</li>
+            <li><strong>Personalization (DreamBooth-class):</strong> Ask how many user images, consent model, and misuse policy <em>before</em> deep identity-lock architecture.</li>
+          </ul>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <p>用<strong>「若 X 不清楚，先问再定 Y」</strong>的句式，避免把方案说死。</p>
+          <ul>
+            <li><strong>RAG 深度：</strong>先问<strong>新鲜度 vs 延迟</strong>（可接受分钟级还是小时级？）再定分块、重排与多跳检索。</li>
+            <li><strong>微调 vs 提示 vs RAG：</strong>先问<strong>数据权利、更新频率、改权重预算</strong>再提全量微调。</li>
+            <li><strong>束搜索 vs 随机采样：</strong>先问产品是<strong>准确度优先</strong>（翻译、合规草稿）还是<strong>多样性优先</strong>（头脑风暴），再讲束宽/温度。</li>
+            <li><strong>扩散/视频成本：</strong>先问目标分辨率、帧率、可接受的 p95 <strong>每步/每条视频</strong>延迟，再定扩散步数、潜空间分辨率或二阶段超分。</li>
+            <li><strong>个性化（DreamBooth 类）：</strong>先问用户图数量、同意机制与滥用政策，再展开强锁身份的架构。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 id="playbook-close" class="bilingual-title"><span lang="en">How to close (last 1–2 minutes)</span><span class="title-sep"> / </span><span lang="zh-Hans">如何收束（最后 1–2 分钟）</span></h3>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <p><strong>Functional vs non-functional (memory aid).</strong> Same lens as <a href="#lifecycle">Lifecycle</a> step 1—use it when listing assumptions in your closing.</p>
+          <table>
+            <thead><tr><th>Type</th><th>What to cover in one line</th></tr></thead>
+            <tbody>
+              <tr><td>Functional</td><td>User-visible capabilities: I/O modalities, features, languages, moderation/citation behavior, human-in-the-loop touchpoints.</td></tr>
+              <tr><td>Non-functional</td><td>How the system runs: latency/throughput SLOs, fairness, security &amp; abuse resistance, scalability, cost, compliance, operability.</td></tr>
+            </tbody>
+          </table>
+          <ol>
+            <li><strong>Restate the problem in one sentence:</strong> user, input → output, and the primary success metric.</li>
+            <li><strong>One-sentence system shape:</strong> the main services and data path (e.g. “parse/chunk → embed index → retrieve+rerank → prompted frozen LLM with citations”).</li>
+            <li><strong>Explicit assumptions (3–5 bullets):</strong> what you assumed when the prompt was vague.</li>
+            <li><strong>Trade-offs (pick ~3):</strong> state your default choice <em>under those assumptions</em> and the alternative if an assumption flips (e.g. stricter latency → smaller model + heavier caching).</li>
+            <li><strong>Evaluation then rollout:</strong> what offline gate you run first, what shadow signal, what online KPI proves value, and what triggers rollback.</li>
+            <li><strong>Invite correction:</strong> one sentence: “If assumption A is wrong, I’d pivot by …” — gives the interviewer a hook to steer you.</li>
+          </ol>
+          <div class="callout">
+            <p><strong>Tip.</strong> In the final 90 seconds, a <strong>scorable conclusion</strong> (assumptions + default + pivot + metrics) usually beats adding new components nobody will discuss.</p>
+          </div>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <p><strong>功能 vs 非功能（收束用速记）。</strong>与 <a href="#lifecycle">生命周期</a>「澄清需求」一行同一透镜；列假设时按两类打勾即可。</p>
+          <table>
+            <thead><tr><th>类型</th><th>一句话覆盖</th></tr></thead>
+            <tbody>
+              <tr><td>功能需求</td><td>用户可见能力：输入输出模态、产品功能、语种、审核/引用策略、人机协同触点等。</td></tr>
+              <tr><td>非功能需求</td><td>系统如何运行：延迟与吞吐 SLO、公平性、安全与防滥用、可扩展、成本、合规、可运维等。</td></tr>
+            </tbody>
+          </table>
+          <ol>
+            <li><strong>一句话重述问题：</strong>用户是谁、输入→输出是什么、主成功指标是什么。</li>
+            <li><strong>一句话系统形态：</strong>核心服务与数据路径（如「解析分块→向量索引→召回重排→带引用提示的冻结 LLM」）。</li>
+            <li><strong>显式假设（3–5 条）：</strong>题干含糊时你默认了什么。</li>
+            <li><strong>取舍（约 3 条）：</strong>在<strong>这些假设下</strong>的默认选择；若某条假设翻转，备选路线是什么（如延迟更严→更小模型+更强缓存）。</li>
+            <li><strong>评测再上线：</strong>先跑什么离线门槛、影子看什么信号、线上以何 KPI 证明价值、何种条件回滚。</li>
+            <li><strong>邀请纠偏：</strong>留一句「若假设 A 不成立，我会改成…」，方便考官接话引导。</li>
+          </ol>
+          <div class="callout">
+            <p><strong>提示。</strong>最后 90 秒优先给出<strong>可打分的收束</strong>（假设+默认+翻转+指标），通常优于继续堆新组件。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="lifecycle">
+      <h2 class="bilingual-title"><span lang="en">Lifecycle deep-dive</span><span class="title-sep"> / </span><span lang="zh-Hans">生命周期深挖</span></h2>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <p>The table is a <strong>compressed map</strong>. Below it, each step is a mock “script”: what to ask, what to decide, what to draw.</p>
+          <table>
+            <thead>
+              <tr><th>Step</th><th>Goal</th><th>What you decide</th><th>GenAI examples</th><th>Talking points</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Clarify requirements</td><td>Shrink the problem; surface constraints</td><td>Functional vs non-functional needs</td><td>Chatbot tone, languages, latency SLA</td><td>Business objective; features; data sensitivity; fairness; infra</td></tr>
+              <tr><td>Frame as ML task</td><td>Make I/O and approach explicit</td><td>Modality, task type, algorithm family</td><td>T2I; captioning</td><td>Unified multimodal vs specialized models</td></tr>
+              <tr><td>Data preparation</td><td>Clean, represent, scale data</td><td>Structured vs unstructured pipelines</td><td>Web crawl + filters; synthetic aug</td><td>Bias, dedup, NSFW, PII, tokenization, caching</td></tr>
+              <tr><td>Model development</td><td>Architecture + training + generation</td><td>Pretrain / SFT / alignment; loss; efficiency</td><td>Diffusion U-Net/DiT; decoder-only LLM</td><td>Parallelism; mixed precision; checkpointing</td></tr>
+              <tr><td>Evaluation</td><td>Offline + online + safety</td><td>Task buckets vs KPIs</td><td>Perplexity; human; toxicity suites</td><td>Leaderboards vs product metrics; A/B</td></tr>
+              <tr><td>Overall ML system design</td><td>Services, pipelines, failure modes</td><td>Data / train / inference pipelines</td><td>RAG stack</td><td>Fallbacks; cost; session state; routing</td></tr>
+              <tr><td>Deployment &amp; monitoring</td><td>Safe continuous improvement</td><td>Rollouts; drift; incidents</td><td>Canary; red-team replay</td><td>Latency SLOs; GPU autoscaling; retrain triggers</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <p>下表是<strong>压缩地图</strong>；其后每一步是可复用的模拟「脚本」：问什么、定什么、在白板画什么。</p>
+          <table>
+            <thead>
+              <tr><th>步骤</th><th>目标</th><th>要拍板的点</th><th>GenAI 例</th><th>口述要点</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>澄清需求</td><td>缩小问题面；暴露约束</td><td>功能 vs 非功能需求</td><td>机器人语气、语言、延迟 SLA</td><td>业务目标；功能；数据敏感度；公平；基础设施</td></tr>
+              <tr><td>形式化为 ML 任务</td><td>明确输入输出与路线</td><td>模态、任务类型、算法族</td><td>文生图；图像描述</td><td>统一多模态 vs 多段流水线</td></tr>
+              <tr><td>数据准备</td><td>清洗、表示、规模化</td><td>结构化/非结构化管线</td><td>抓取+过滤；合成增强</td><td>偏见、去重、NSFW、PII、分词/向量、缓存</td></tr>
+              <tr><td>模型开发</td><td>架构+训练+生成</td><td>预训练/SFT/对齐；损失；效率</td><td>扩散 U-Net/DiT；解码器-only LLM</td><td>并行；混合精度；梯度检查点</td></tr>
+              <tr><td>评测</td><td>离线+线上+安全</td><td>能力分桶 vs KPI</td><td>困惑度；人工；毒性套件</td><td>榜单 vs 业务指标；A/B</td></tr>
+              <tr><td>整体 ML 系统设计</td><td>服务、流水线、故障</td><td>数据/训练/推理三线</td><td>RAG 全链路</td><td>降级；成本；会话；路由</td></tr>
+              <tr><td>部署与监控</td><td>安全持续迭代</td><td>发布；漂移；事故</td><td>金丝雀；红队复盘</td><td>延迟 SLO；GPU 弹性；再训练触发</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <h3>1 — Clarify requirements</h3>
+          <p><strong>Split</strong> functional vs non-functional (latency, fairness, security, cost, compliance).</p>
+          <ul>
+            <li><strong>Business objective:</strong> revenue / engagement / deflection / creative tooling.</li>
+            <li><strong>User journeys:</strong> who triggers, frequency, peak QPS, online/offline.</li>
+            <li><strong>Data &amp; privacy:</strong> PII, retention, residency, prompt logging, enterprise vs consumer.</li>
+            <li><strong>Quality bar:</strong> v1 “good enough” vs competitor parity; multilingual &amp; accessibility.</li>
+          </ul>
+          <h3>2 — Frame as an ML task</h3>
+          <p>State <strong>input/output modalities</strong> and <strong>task type</strong> (text gen, seq2seq, diffusion sampling, …).</p>
+          <ul>
+            <li><strong>Unified model</strong> vs <strong>staged pipeline</strong> (retrieve → rerank → generate).</li>
+            <li><strong>Algorithm choice</strong> tied to constraints (AR text, latent diffusion for images/video, encoder–decoder for translation).</li>
+          </ul>
+          <h3>3 — Data preparation</h3>
+          <p>Structured: ETL, feature stores, leakage. GenAI: provenance, dedup, toxicity/NSFW, language ID, quality scores, tokenization; synthetic data caveat.</p>
+          <ul>
+            <li><strong>Serving:</strong> token caches; precomputed RAG embeddings.</li>
+            <li><strong>Splits:</strong> time/user-based for realistic offline metrics.</li>
+          </ul>
+          <h3>4 — Model development</h3>
+          <p>Architecture → training recipe → loss → efficiency (checkpointing, mixed precision, distributed).</p>
+          <ul>
+            <li><strong>Inference knobs:</strong> sampling, CFG, beam width.</li>
+            <li><strong>Adaptation:</strong> full finetune vs LoRA vs prompts; forgetting risk.</li>
+          </ul>
+          <h3>5 — Evaluation</h3>
+          <p>Offline (auto + human) → shadow → online → safety; regression gates before promotion.</p>
+          <h3>6 — Overall ML system design</h3>
+          <p>Three pipelines: ingestion, training, inference; label queues, indices, model servers, human review.</p>
+          <ul>
+            <li><strong>Failures:</strong> timeout → smaller model/template; empty retrieval → abstain/expand.</li>
+            <li><strong>Cost:</strong> route easy queries; cache embeddings; batch diffusion when allowed.</li>
+          </ul>
+          <h3>7 — Deployment and monitoring</h3>
+          <p>Canary/blue-green; monitor latency percentiles, errors, query drift, safety incidents, GPU util; rollback triggers; on-call split (model vs platform).</p>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <h3>1 — 澄清需求</h3>
+          <p>区分<strong>功能需求</strong>与<strong>非功能需求</strong>（延迟、公平、安全、成本、合规）。</p>
+          <ul>
+            <li><strong>业务目标：</strong>收入/活跃/转人工率/创意工具等。</li>
+            <li><strong>用户路径：</strong>谁触发、频率、峰值 QPS、在线/离线场景。</li>
+            <li><strong>数据与隐私：</strong>PII、留存、驻留、提示词日志、企业/消费者差异。</li>
+            <li><strong>质量门槛：</strong>MVP 可接受度 vs 竞品对标；多语言与无障碍。</li>
+          </ul>
+          <h3>2 — 形式化为 ML 任务</h3>
+          <p>用一两句话写清<strong>输入/输出模态</strong>与<strong>任务类型</strong>（文本生成、seq2seq、扩散采样等）。</p>
+          <ul>
+            <li><strong>单一大模型</strong> vs <strong>分段流水线</strong>（检索→重排→生成）。</li>
+            <li><strong>算法选择</strong>回扣约束（文本自回归、图像/视频潜空间扩散、翻译用编解码器）。</li>
+          </ul>
+          <h3>3 — 数据准备</h3>
+          <p>结构化场景强调 ETL、特征库、泄漏；GenAI 强调溯源、去重、毒性/NSFW、语种识别、质量分、分词；合成数据需提示可能放大偏见。</p>
+          <ul>
+            <li><strong>在线服务：</strong>热提示缓存；RAG 向量预计算。</li>
+            <li><strong>划分：</strong>按时间/用户划分更贴近上线分布。</li>
+          </ul>
+          <h3>4 — 模型开发</h3>
+          <p>架构 → 训练配方 → 损失 → 效率（检查点、混合精度、分布式）。</p>
+          <ul>
+            <li><strong>推理旋钮：</strong>采样、CFG、束宽。</li>
+            <li><strong>适配方式：</strong>全量微调 / LoRA / 纯提示；灾难性遗忘风险。</li>
+          </ul>
+          <h3>5 — 评测</h3>
+          <p>离线（自动+人工）→ 影子 → 线上 → 安全；发布前回归门槛。</p>
+          <h3>6 — 整体 ML 系统设计</h3>
+          <p>三条线：数据接入、训练再训练、推理；标注队列、索引、模型服务、可选人工复核。</p>
+          <ul>
+            <li><strong>故障：</strong>超时→更小模型/模板；检索为空→拒答或扩召回。</li>
+            <li><strong>成本：</strong>简单查询路由小模型；向量缓存；允许时扩散批处理。</li>
+          </ul>
+          <h3>7 — 部署与监控</h3>
+          <p>金丝雀/蓝绿；监控延迟分位、错误率、查询分布漂移、安全事件、GPU 利用率；回滚条件；明确模型/平台 on-call。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="cheats">
+      <h2 class="bilingual-title"><span lang="en">Technical cheat sheets</span><span class="title-sep"> / </span><span lang="zh-Hans">技术速查</span></h2>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <h3>Scaled dot-product attention</h3>
+          <p>Use the canonical Transformer formula (export/PDF text may garble subscripts):</p>
+          <pre><code>Attention(Q, K, V) = softmax(Q Kᵀ / √dₖ) V</code></pre>
+          <p><code>dₖ</code> is key dimension; scaling stabilizes softmax.</p>
+          <p><strong>Multi-head.</strong> Parallel heads with different projections; concatenate. Interview: heads capture different relation patterns; cost scales with head count when splitting dim per head.</p>
+          <h3>Sampling</h3>
+          <table>
+            <thead><tr><th>Method</th><th>Behavior</th><th>When</th><th>Failure</th></tr></thead>
+            <tbody>
+              <tr><td>Greedy</td><td>Argmax</td><td>Debug / constrained</td><td>Repetition loops</td></tr>
+              <tr><td>Beam</td><td>Top-<em>b</em> partials</td><td>Translation</td><td>Cost; deterministic</td></tr>
+              <tr><td>Stochastic</td><td>Temp / top-p</td><td>Chat ideation</td><td>Too random or dull</td></tr>
+            </tbody>
+          </table>
+          <p><strong>Temperature / top-p.</strong> Sharpen vs flatten logits; nucleus adapts per-step entropy.</p>
+          <p><strong>Repetition.</strong> Logit penalties vs hard n-gram blocks.</p>
+          <h3>Training efficiency</h3>
+          <ul>
+            <li><strong>Gradient checkpointing:</strong> less VRAM, more backward recompute.</li>
+            <li><strong>Mixed precision:</strong> FP16/BF16 throughput; loss scaling in FP16.</li>
+            <li><strong>Distributed:</strong> pick strategy from table below.</li>
+          </ul>
+          <table>
+            <thead><tr><th>Strategy</th><th>Split</th><th>Best when</th><th>Watch-outs</th></tr></thead>
+            <tbody>
+              <tr><td>Data parallel</td><td>Shard micro-batches</td><td>Model fits one GPU</td><td>All-reduce overhead</td></tr>
+              <tr><td>Tensor parallel</td><td>Shard matmuls/attn</td><td>Wide layers; NVLink</td><td>Per-layer comms</td></tr>
+              <tr><td>Pipeline parallel</td><td>Shard layer groups</td><td>Very deep</td><td>Pipeline bubbles</td></tr>
+            </tbody>
+          </table>
+          <h3>Diffusion + LDM</h3>
+          <p><strong>Train:</strong> sample <em>t</em>, noise latent <em>z</em>, predict noise conditioned on text; MSE-style loss.</p>
+          <p><strong>CFG:</strong> mix conditional vs unconditional score during sampling for prompt adherence.</p>
+          <p><strong>LDM/video:</strong> denoise in VAE latents; standardize FPS/res; precompute latents; optional spatial/temporal super-res.</p>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <h3>缩放点积注意力</h3>
+          <p>使用 Transformer 标准式（导出层常损坏下标，以教科书式为准）：</p>
+          <pre><code>Attention(Q, K, V) = softmax(Q Kᵀ / √dₖ) V</code></pre>
+          <p><code>dₖ</code> 为键维度；缩放避免点积过大导致 softmax 梯度消失。</p>
+          <p><strong>多头。</strong>多组并行投影再拼接；面试可说：不同头捕捉不同关系，维度按头切分时算力近似随头数线性。</p>
+          <h3>文本采样</h3>
+          <table>
+            <thead><tr><th>方法</th><th>行为</th><th>适用</th><th>典型问题</th></tr></thead>
+            <tbody>
+              <tr><td>贪心</td><td>每步 argmax</td><td>调试/强约束解码</td><td>易循环重复</td></tr>
+              <tr><td>束搜索</td><td>保留 top-b 部分假设</td><td>翻译等重准确度</td><td>开销大、确定性</td></tr>
+              <tr><td>随机采样</td><td>温度/Top-p</td><td>开放对话</td><td>过随机或呆板</td></tr>
+            </tbody>
+          </table>
+          <p><strong>温度与 nucleus（top-p）。</strong> logits 缩放控制尖锐/平坦；top-p 按累计概率自适应截断尾部词。</p>
+          <p><strong>防重复。</strong>对已生成 token 的 logit 惩罚，或硬禁止重复 n-gram。</p>
+          <h3>训练效率</h3>
+          <ul>
+            <li><strong>梯度检查点：</strong>换显存，多算一次反向。</li>
+            <li><strong>混合精度：</strong>FP16/BF16 吞吐；FP16 注意动态损失缩放。</li>
+            <li><strong>分布式：</strong>按下表选型。</li>
+          </ul>
+          <table>
+            <thead><tr><th>策略</th><th>切什么</th><th>何时合适</th><th>注意</th></tr></thead>
+            <tbody>
+              <tr><td>数据并行</td><td>微批分到多卡</td><td>单卡能放下模型</td><td>通信 all-reduce</td></tr>
+              <tr><td>张量并行</td><td>切大矩阵/注意力</td><td>极宽层、机内高速互联</td><td>每层都要通信</td></tr>
+              <tr><td>流水线并行</td><td>分层组到多卡</td><td>极深网络</td><td>流水线气泡</td></tr>
+            </tbody>
+          </table>
+          <h3>扩散与潜空间</h3>
+          <p><strong>训练：</strong>采样时间步 <em>t</em>，对潜变量 <em>z</em> 加噪，条件于文本预测噪声，常用 MSE 类损失。</p>
+          <p><strong>CFG：</strong>推理时混合条件/无条件分数，增强贴合提示。</p>
+          <p><strong>LDM/视频：</strong>在 VAE 潜空间扩散；统一帧率分辨率；大规模预计算潜变量；可用时空超分二阶段省算力。</p>
+        </div>
+      </div>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <pre><code># Conceptual inference knobs (APIs often mirror this)
+temperature: float  # &gt;1 more random, &lt;1 sharper
+top_p: float
+repetition_penalty
+no_repeat_ngram_size</code></pre>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <p class="muted" style="margin:0">以下代码块保持英文标识符，便于对照开源实现与 API 文档。</p>
+          <pre><code># Conceptual inference knobs (APIs often mirror this)
+temperature: float  # &gt;1 more random, &lt;1 sharper
+top_p: float
+repetition_penalty
+no_repeat_ngram_size</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="roadmap">
+      <h2 class="bilingual-title"><span lang="en">Chapter roadmap</span><span class="title-sep"> / </span><span lang="zh-Hans">章节路线图</span></h2>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <p>The summary table is the <strong>one-screen view</strong>. Expand each chapter for <strong>components, metrics, and follow-ups</strong> interviewers probe after your first sketch.</p>
+          <table>
+            <thead><tr><th>Ch.</th><th>Focus</th><th>Interview outcome</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Introduction &amp; lifecycle diagram</td><td>Position GenAI vs classic ML; risks and scaling</td></tr>
+              <tr><td>2</td><td>Gmail Smart Compose (decoder-only)</td><td>BPE, architecture, triggering + generator, perplexity / ExactMatch@N / BLEU-ROUGE</td></tr>
+              <tr><td>3</td><td>Machine translation (enc–dec)</td><td>Encoder masked LM, beam vs sampling, bilingual data hygiene</td></tr>
+              <tr><td>4</td><td>ChatGPT-style assistant</td><td>Safety → enhancer → LLM → output safety → refusal; sessions; eval matrix</td></tr>
+              <tr><td>5</td><td>Image captioning</td><td>Multimodal encoder + decoder; 1D vs 2D pos enc; ViT/CLIP backbone</td></tr>
+              <tr><td>6</td><td>RAG (ChatPDF-style)</td><td>Parsing/chunk/index; query expansion; faithfulness; when RAG beats prompt-only</td></tr>
+              <tr><td>7</td><td>Realistic face generation</td><td>VAE vs GAN vs AR vs diffusion — quality, speed, stability</td></tr>
+              <tr><td>8</td><td>High-resolution synthesis</td><td>AR + VQ-VAE tokenizer; why naive VAE/GAN struggle at 512+</td></tr>
+              <tr><td>9</td><td>Text-to-image (diffusion)</td><td>U-Net, CFG, data scale, CLIP-style alignment</td></tr>
+              <tr><td>10</td><td>Personalized headshots (DreamBooth)</td><td>Rare token; reconstruction + class prior; CLIP vs DINO</td></tr>
+              <tr><td>11</td><td>Text-to-video</td><td>Space-time LDM; 3D pos enc; DiT vs U-Net; FVD; I2V pretrain</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <p>下表为<strong>一屏总览</strong>。各章 <code>details</code> 展开后对照<strong>组件、指标与追问</strong>，对应面试官在你初版设计后的深挖。</p>
+          <table>
+            <thead><tr><th>章</th><th>主题</th><th>面试产出</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>引言与生命周期图</td><td>对比生成式 AI 与经典 ML；风险与规模化</td></tr>
+              <tr><td>2</td><td>Gmail 智能撰写（仅解码器）</td><td>BPE、架构、触发服务+生成器、困惑度/ExactMatch@N/BLEU-ROUGE</td></tr>
+              <tr><td>3</td><td>机器翻译（编解码）</td><td>编码器侧掩码 LM、束搜索 vs 采样、平行语料清洗</td></tr>
+              <tr><td>4</td><td>类 ChatGPT 助手</td><td>安全→提示增强→生成→输出安全→拒答；会话；评测矩阵</td></tr>
+              <tr><td>5</td><td>图像描述</td><td>多模态编码器+文本解码器；一维/二维位置编码；ViT/CLIP</td></tr>
+              <tr><td>6</td><td>RAG（类 ChatPDF）</td><td>解析分块索引、查询扩展、忠实度、何时优于纯提示</td></tr>
+              <tr><td>7</td><td>逼真人脸生成</td><td>VAE/GAN/自回归/扩散的质量、速度、稳定性</td></tr>
+              <tr><td>8</td><td>高分辨率图像合成</td><td>自回归+VQ-VAE；512+ 下朴素 VAE/GAN 的局限</td></tr>
+              <tr><td>9</td><td>文生图（扩散）</td><td>U-Net、CFG、数据规模、CLIP 类对齐指标</td></tr>
+              <tr><td>10</td><td>个性化头像（DreamBooth）</td><td>稀有 token；重建+类别先验；CLIP vs DINO</td></tr>
+              <tr><td>11</td><td>文生视频</td><td>时空 LDM；三维位置编码；DiT vs U-Net；FVD；图生视频预训练</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h3 class="bilingual-title"><span lang="en">Chapter-by-chapter detail</span><span class="title-sep"> / </span><span lang="zh-Hans">逐章要点</span></h3>
+      <details>
+        <summary><span lang="en">Chapter 1 — Introduction &amp; overview</span><span class="title-sep"> / </span><span lang="zh-Hans">第1章 — 引言与总览</span></summary>
+        <div class="bilingual-grid">
+          <div class="lang-block" lang="en">
+            <ul>
+              <li>Positions GenAI vs classical ML system design (search, recommendations).</li>
+              <li>Explains the <strong>seven-step interview framework</strong> reused later.</li>
+              <li>Expect “Why GenAI now?” — data, capacity, compute, distributed hardware; acknowledge risks.
+            </ul>
+          </div>
+          <div class="lang-block" lang="zh-Hans">
+            <ul>
+              <li>将生成式应用与经典 ML 系统设计（搜索、推荐等）对照定位。</li>
+              <li>说明后续章节反复使用的<strong>七步面试框架</strong>。</li>
+              <li>常见问题「为何此时爆发」：数据、模型容量、算力、分布式硬件；并主动谈风险。
+            </ul>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary><span lang="en">Chapter 2 — Gmail Smart Compose</span><span class="title-sep"> / </span><span lang="zh-Hans">第2章 — Gmail 智能撰写</span></summary>
+        <div class="bilingual-grid">
+          <div class="lang-block" lang="en">
+            <ul>
+              <li><strong>Product:</strong> ~100 ms latency, huge QPS → cost-aware inference.</li>
+              <li><strong>Task:</strong> partial email → continuation; decoder-only Transformer vs RNN (parallelism, long context).</li>
+              <li><strong>Data:</strong> general + email-style text; cleaning, dedup, language scope.</li>
+              <li><strong>Tokenization:</strong> BPE / SentencePiece; vocab vs OOV.</li>
+              <li><strong>System:</strong> triggering service, phrase generator, context (subject/thread if in scope).</li>
+              <li><strong>Metrics:</strong> perplexity; ExactMatch@N; BLEU/ROUGE; online acceptance.
+            </ul>
+          </div>
+          <div class="lang-block" lang="zh-Hans">
+            <ul>
+              <li><strong>产品：</strong>约百毫秒级延迟、海量 QPS → 推理成本敏感。</li>
+              <li><strong>任务：</strong>部分正文续写；仅解码器 Transformer 相对 RNN 的并行与长上下文取舍。</li>
+              <li><strong>数据：</strong>通用语料+邮件风格；清洗、去重、语种范围。</li>
+              <li><strong>分词：</strong>BPE/SentencePiece；词表与 OOV 权衡。</li>
+              <li><strong>系统：</strong>触发服务、短语生成器、主题/线程等上下文（若在范围内）。</li>
+              <li><strong>指标：</strong>困惑度、ExactMatch@N、BLEU/ROUGE、线上采纳。
+            </ul>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary><span lang="en">Chapter 3 — Machine translation</span><span class="title-sep"> / </span><span lang="zh-Hans">第3章 — 机器翻译</span></summary>
+        <div class="bilingual-grid">
+          <div class="lang-block" lang="en">
+            <ul>
+              <li><strong>Architecture:</strong> encoder–decoder Transformer vs decoder-only for “source→target”.</li>
+              <li><strong>Data:</strong> millions of parallel sentences; dedup, length filters, pair sanity.</li>
+              <li><strong>Pretrain:</strong> encoder-side masked LM for bilingual understanding (avoid trivial next-token shortcuts).</li>
+              <li><strong>Decoding:</strong> beam for accuracy vs sampling for creativity (usually beam).</li>
+              <li><strong>Eval:</strong> BLEU / chrF / human A/B; latency vs beam width.
+            </ul>
+          </div>
+          <div class="lang-block" lang="zh-Hans">
+            <ul>
+              <li><strong>架构：</strong>编解码 Transformer；与「源→目标」任务下纯解码器的对比。</li>
+              <li><strong>数据：</strong>百万级平行句；去重、长度过滤、语对一致性检查。</li>
+              <li><strong>预训练：</strong>编码器侧掩码 LM 学双语表征（避免退化为简单 next-token）。</li>
+              <li><strong>解码：</strong>束搜索偏准确度；采样偏多样性（翻译场景多选束搜索）。</li>
+              <li><strong>评测：</strong>BLEU/chrF/人工对比；延迟与束宽的折衷。
+            </ul>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary><span lang="en">Chapter 4 — ChatGPT-style personal assistant</span><span class="title-sep"> / </span><span lang="zh-Hans">第4章 — 类 ChatGPT 私人助手</span></summary>
+        <div class="bilingual-grid">
+          <div class="lang-block" lang="en">
+            <ul>
+              <li><strong>Stack:</strong> input safety → prompt cleanup/enrich → LLM → output safety → refusal.</li>
+              <li><strong>Sessions:</strong> sliding window; summarize old turns; persistence &amp; privacy.</li>
+              <li><strong>Offline eval:</strong> task buckets + safety suites + human rubrics.</li>
+              <li><strong>Online:</strong> thumbs, session length, completion proxies, conversion.</li>
+              <li><strong>Extensions:</strong> RLHF/DPO names, distillation, long-context tricks — cite as “if time permits.”
+            </ul>
+          </div>
+          <div class="lang-block" lang="zh-Hans">
+            <ul>
+              <li><strong>链路：</strong>输入安全→提示清理/增强→生成→输出安全→拒答路径。</li>
+              <li><strong>会话：</strong>滑动窗口；历史摘要；持久化与隐私。</li>
+              <li><strong>离线评测：</strong>任务分桶+安全套件+人工量表。</li>
+              <li><strong>线上：</strong>点赞、会话长度、完成度代理、转化（如适用）。</li>
+              <li><strong>延伸：</strong>RLHF/DPO、蒸馏、长上下文技术——时间允许时点名词即可。
+            </ul>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary><span lang="en">Chapter 5 — Image captioning</span><span class="title-sep"> / </span><span lang="zh-Hans">第5章 — 图像描述</span></summary>
+        <div class="bilingual-grid">
+          <div class="lang-block" lang="en">
+            <ul>
+              <li><strong>I/O:</strong> image → short text; length/style per product.</li>
+              <li><strong>Architecture:</strong> CNN/ViT patch embeddings → autoregressive Transformer decoder.</li>
+              <li><strong>Positional encoding:</strong> 1D row-major vs 2D spatial-aware — trade-offs.</li>
+              <li><strong>Training:</strong> often pretrained CLIP/ViT; supervised finetune on pairs.</li>
+              <li><strong>Loss:</strong> next-token CE on caption tokens given image tokens.</li>
+              <li><strong>Failures:</strong> ambiguity → abstain; bias → balance/filter data.
+            </ul>
+          </div>
+          <div class="lang-block" lang="zh-Hans">
+            <ul>
+              <li><strong>输入输出：</strong>图像→短描述；长度/风格随产品约束。</li>
+              <li><strong>结构：</strong>CNN/ViT 块嵌入→自回归 Transformer 解码器。</li>
+              <li><strong>位置编码：</strong>一维行主序 vs 二维空间感知及其取舍。</li>
+              <li><strong>训练：</strong>常用预训练 CLIP/ViT；在图文对上微调。</li>
+              <li><strong>损失：</strong>给定图像 token 对描述 token 的下一词交叉熵。</li>
+              <li><strong>失效：</strong>歧义图→拒答；描述偏见→数据平衡与过滤。
+            </ul>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary><span lang="en">Chapter 6 — Retrieval-augmented generation (ChatPDF-style)</span><span class="title-sep"> / </span><span lang="zh-Hans">第6章 — 检索增强生成（类 ChatPDF）</span></summary>
+        <div class="bilingual-grid">
+          <div class="lang-block" lang="en">
+            <ul>
+              <li><strong>Why RAG:</strong> finetune costly/stale; full-corpus context does not scale.</li>
+              <li><strong>Ingest:</strong> layout-aware parse, OCR, chunk+overlap, metadata (page/section).</li>
+              <li><strong>Index:</strong> embeddings; vector DB ± BM25 hybrid.</li>
+              <li><strong>Query:</strong> safety → rewrite → ANN retrieve → rerank → cited prompt.</li>
+              <li><strong>Prompting:</strong> system rules, few-shot, “answer only from context”, user profile if allowed.</li>
+              <li><strong>Eval:</strong> four-way split (context relevance, faithfulness, answer relevance, correctness).
+            </ul>
+          </div>
+          <div class="lang-block" lang="zh-Hans">
+            <ul>
+              <li><strong>为何 RAG：</strong>全量微调贵且易过时；整库塞进上下文不可扩展。</li>
+              <li><strong>接入：</strong>版式感知解析、扫描 OCR、分块重叠、元数据（页/节）。</li>
+              <li><strong>索引：</strong>向量嵌入；向量库，可混合 BM25。</li>
+              <li><strong>查询：</strong>安全→改写→ANN 召回→可选重排→带引用的提示拼装。</li>
+              <li><strong>提示：</strong>系统规则、少样本、「仅依据上下文」、允许时的用户画像条件。</li>
+              <li><strong>评测：</strong>四维（上下文相关性、忠实度、答案相关性、正确性）。
+            </ul>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary><span lang="en">Chapter 7 — Realistic face generation</span><span class="title-sep"> / </span><span lang="zh-Hans">第7章 — 逼真人脸生成</span></summary>
+        <div class="bilingual-grid">
+          <div class="lang-block" lang="en">
+            <ul>
+              <li><strong>Menu:</strong> VAE (fast, soft), GAN (sharp, unstable), AR+tokenizer, diffusion (common sweet spot).</li>
+              <li><strong>GAN:</strong> mode collapse; D/G balance; Wasserstein / gradient-penalty stabilizers.</li>
+              <li><strong>Product/safety:</strong> demographic diversity; impersonation misuse; licensing.</li>
+              <li><strong>Metrics:</strong> FID-like; human pairwise; conditional consistency.
+            </ul>
+          </div>
+          <div class="lang-block" lang="zh-Hans">
+            <ul>
+              <li><strong>路线：</strong>VAE（快但偏糊）、GAN（锐但难训）、自回归+tokenizer、扩散（常见折中）。</li>
+              <li><strong>GAN：</strong>模式坍塌；判别/生成平衡；Wasserstein、梯度惩罚等稳定技巧。</li>
+              <li><strong>产品与安全：</strong>人口多样性；冒充滥用；数据许可。</li>
+              <li><strong>指标：</strong>FID 类；人工成对比较；条件一致性。
+            </ul>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary><span lang="en">Chapter 8 — High-resolution image synthesis</span><span class="title-sep"> / </span><span lang="zh-Hans">第8章 — 高分辨率图像合成</span></summary>
+        <div class="bilingual-grid">
+          <div class="lang-block" lang="en">
+            <ul>
+              <li><strong>Motivation:</strong> 1024+ exposes VAE/GAN decoder limits (sharpness vs diversity / posterior collapse narrative).</li>
+              <li><strong>AR path:</strong> VQ-VAE tokenizer → patch sequence → Transformer decoder.</li>
+              <li><strong>Complexity:</strong> sequential cost; chunk-wise parallelism story.</li>
+              <li><strong>Bridge:</strong> diffusion often wins controllable high-res — “next chapter” arc.
+            </ul>
+          </div>
+          <div class="lang-block" lang="zh-Hans">
+            <ul>
+              <li><strong>动机：</strong>1024+ 放大朴素 VAE/GAN 解码器局限（锐度/多样性/后验坍塌叙事）。</li>
+              <li><strong>自回归路径：</strong>VQ-VAE 将图像 token 化→序列→Transformer 解码。</li>
+              <li><strong>复杂度：</strong>顺序生成成本高；分块并行等工程叙述。</li>
+              <li><strong>衔接：</strong>可控高分辨率常落到扩散——可接下一章文生图。
+            </ul>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary><span lang="en">Chapter 9 — Text-to-image (diffusion)</span><span class="title-sep"> / </span><span lang="zh-Hans">第9章 — 文生图（扩散）</span></summary>
+        <div class="bilingual-grid">
+          <div class="lang-block" lang="en">
+            <ul>
+              <li><strong>Conditioning:</strong> text encoder (CLIP-style) → cross-attn in U-Net or DiT.</li>
+              <li><strong>Sampling:</strong> iterative denoise; CFG for prompt adherence.</li>
+              <li><strong>Data:</strong> large weakly supervised pairs; filtering, dedup, NSFW, re-caption.</li>
+              <li><strong>Metrics:</strong> CLIP-score style; FID; human prefs; latency vs steps.
+            </ul>
+          </div>
+          <div class="lang-block" lang="zh-Hans">
+            <ul>
+              <li><strong>条件：</strong>文本编码器（类 CLIP）→ U-Net 或 DiT 的交叉注意力。</li>
+              <li><strong>采样：</strong>迭代去噪；CFG 加强贴合提示。</li>
+              <li><strong>数据：</strong>大规模弱监督图文对；过滤、去重、NSFW、重打标签。</li>
+              <li><strong>指标：</strong>类 CLIP 对齐、FID、人类偏好、延迟与步数。
+            </ul>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary><span lang="en">Chapter 10 — Personalized headshots (DreamBooth-style)</span><span class="title-sep"> / </span><span lang="zh-Hans">第10章 — 个性化头像（DreamBooth）</span></summary>
+        <div class="bilingual-grid">
+          <div class="lang-block" lang="en">
+            <ul>
+              <li><strong>Subject token:</strong> rare token(s) to avoid spurious word associations.</li>
+              <li><strong>Losses:</strong> user-photo reconstruction + class prior so generic faces are not forgotten.</li>
+              <li><strong>Pipeline:</strong> few user images; augmentation; optional generic-face mixing.</li>
+              <li><strong>Eval:</strong> identity metrics / human; CLIP alignment; DINO vs CLIP (texture vs alignment).</li>
+              <li><strong>Ethics:</strong> deepfake policy, consent, watermarking.
+            </ul>
+          </div>
+          <div class="lang-block" lang="zh-Hans">
+            <ul>
+              <li><strong>主体 token：</strong>稀有词避免被常用词切碎、产生伪关联。</li>
+              <li><strong>损失：</strong>用户照片重建 + 类别先验，防止「忘记」通用人脸。</li>
+              <li><strong>管线：</strong>少量用户图；增强；可混入通用人脸减过拟合。</li>
+              <li><strong>评测：</strong>身份保持指标/人工；CLIP 对齐；DINO vs CLIP（纹理 vs 文本对齐）。</li>
+              <li><strong>伦理：</strong>深度伪造政策、同意、水印。
+            </ul>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary><span lang="en">Chapter 11 — Text-to-video</span><span class="title-sep"> / </span><span lang="zh-Hans">第11章 — 文生视频</span></summary>
+        <div class="bilingual-grid">
+          <div class="lang-block" lang="en">
+            <ul>
+              <li><strong>vs T2I:</strong> temporal consistency, motion, memory/FLOPs across frames.</li>
+              <li><strong>LDM:</strong> VAE latents over space-time; decoder to pixels.</li>
+              <li><strong>Architecture:</strong> U-Net vs DiT; 3D or factorized space-time PE; OpenSora-class narratives.</li>
+              <li><strong>Efficiency:</strong> precomputed latents; image-text pretrain → video-text finetune; super-res heads.</li>
+              <li><strong>Metrics:</strong> frame quality + FVD-class temporal story; human motion A/B.
+            </ul>
+          </div>
+          <div class="lang-block" lang="zh-Hans">
+            <ul>
+              <li><strong>相对文生图：</strong>时序一致、运动、跨帧显存与算力。</li>
+              <li><strong>LDM：</strong>VAE 压缩时空潜变量；解码回像素。</li>
+              <li><strong>结构：</strong>U-Net vs DiT；三维或分解时空位置编码；书中类 OpenSora 叙述。</li>
+              <li><strong>效率：</strong>预计算潜变量；图文预训练再视频微调；超分头。</li>
+              <li><strong>指标：</strong>帧质量+FVD 类时序指标；人工运动连贯 A/B。
+            </ul>
+          </div>
+        </div>
+      </details>
+      <h3 class="bilingual-title"><span lang="en">RAG system (pseudocode)</span><span class="title-sep"> / </span><span lang="zh-Hans">RAG 概念伪代码</span></h3>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <p>End-to-end retrieval path: safety → rewrite → top-k → prompt → generate → output safety.</p>
+          <pre><code>def answer(user_query, index):
+    query = safety_filter(user_query)
+    query = expand_and_fix_typos(query)
+    chunks = retrieve_top_k(embed(query), index)
+    prompt = build_prompt(query, chunks, style_rules)
+    draft = llm.generate(prompt, top_p=...)
+    if not safety_ok(draft): return safe_refusal()
+    return draft</code></pre>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <p>端到端：安全过滤→查询改写→Top-k 召回→拼装提示→生成→输出侧安全。</p>
+          <p class="muted" style="margin-top:0">代码标识符保持英文，便于对照实现。</p>
+          <pre><code>def answer(user_query, index):
+    query = safety_filter(user_query)
+    query = expand_and_fix_typos(query)
+    chunks = retrieve_top_k(embed(query), index)
+    prompt = build_prompt(query, chunks, style_rules)
+    draft = llm.generate(prompt, top_p=...)
+    if not safety_ok(draft): return safe_refusal()
+    return draft</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="eval">
+      <h2 class="bilingual-title"><span lang="en">Evaluation &amp; safety</span><span class="title-sep"> / </span><span lang="zh-Hans">评测与安全</span></h2>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <p>Strong answers <strong>layer metrics</strong>: fast automatic proxies, slower human eval, and <strong>online</strong> product signals. Pair capability with <strong>safety</strong> before launch arguments.</p>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <p>优秀回答会<strong>分层指标</strong>：廉价自动指标迭代、较慢的人工评测、以及<strong>线上</strong>产品信号。在论证上线前，能力指标必须与<strong>安全</strong>指标并列。</p>
+        </div>
+      </div>
+
+      <h3 class="bilingual-title"><span lang="en">Offline vs online</span><span class="title-sep"> / </span><span lang="zh-Hans">离线 vs 线上</span></h3>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <table>
+            <thead><tr><th>Stage</th><th>Measure</th><th>Strength</th><th>Weakness</th></tr></thead>
+            <tbody>
+              <tr><td>Offline automatic</td><td>Perplexity, BLEU/ROUGE, FID/CLIP analogues, suites</td><td>Cheap, reproducible</td><td>Misses intent; benchmark hacking</td></tr>
+              <tr><td>Offline human</td><td>Rubrics: helpfulness, correctness, tone, safety</td><td>Nuanced alignment</td><td>Cost; rater drift; small N</td></tr>
+              <tr><td>Shadow / holdout</td><td>Prod-like logging without user impact</td><td>De-risks rollout</td><td>Not true user behavior</td></tr>
+              <tr><td>Online</td><td>CTR, dwell, task success, escalations, revenue</td><td>Ground truth for product</td><td>Confounded by UI/marketing</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <table>
+            <thead><tr><th>阶段</th><th>测什么</th><th>优点</th><th>局限</th></tr></thead>
+            <tbody>
+              <tr><td>离线自动</td><td>困惑度、BLEU/ROUGE、FID/类 CLIP、基准套件</td><td>便宜可复现</td><td>难捕捉真实意图；易过拟合榜单</td></tr>
+              <tr><td>离线人工</td><td>有用性、正确性、语气、安全等量表</td><td>细腻对齐团队「好」的标准</td><td>贵；标注漂移；样本小</td></tr>
+              <tr><td>影子/留存</td><td>类生产日志但不影响用户</td><td>降发布风险</td><td>仍非真实用户行为</td></tr>
+              <tr><td>线上</td><td>点击、停留、任务成功、升级人工、收入</td><td>产品地面真值</td><td>受界面、运营、季节干扰</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h3 class="bilingual-title"><span lang="en">LLM capability buckets</span><span class="title-sep"> / </span><span lang="zh-Hans">大模型能力分桶</span></h3>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <p>Benchmark names churn; the <strong>structure</strong> is stable — separate skills so regressions are diagnosable.</p>
+          <table>
+            <thead><tr><th>Bucket</th><th>Tests</th><th>Interview angle</th></tr></thead>
+            <tbody>
+              <tr><td>Reasoning</td><td>Next steps, intuition, social situations</td><td>Curated probes + error taxonomy</td></tr>
+              <tr><td>World knowledge</td><td>Factual QA</td><td>RAG or refusal; calibration</td></tr>
+              <tr><td>Reading comprehension</td><td>Grounded answers on passages</td><td>Enterprise assistants; RAG faithfulness</td></tr>
+              <tr><td>Math &amp; code</td><td>Symbolic, synthesis</td><td>Tools + VM unit tests</td></tr>
+              <tr><td>Composite suites</td><td>Broad multitask</td><td>Marketing; still need your task mix</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <p>具体榜单会变，<strong>分桶结构</strong>稳定——拆开测才能在回退时知道哪类能力坏了。</p>
+          <table>
+            <thead><tr><th>分桶</th><th>测什么</th><th>面试怎么说</th></tr></thead>
+            <tbody>
+              <tr><td>常识/推理</td><td>合理下一步、直觉、社交情境</td><td>探针集胜率+错误分类</td></tr>
+              <tr><td>世界知识</td><td>事实问答</td><td>配 RAG 或拒答；看校准</td></tr>
+              <tr><td>阅读理解</td><td>在给定段落上 grounded 回答</td><td>贴近企业助手；与 RAG 忠实度重叠</td></tr>
+              <tr><td>数学与代码</td><td>符号推理、程序合成</td><td>常接计算器/沙箱；单测执行</td></tr>
+              <tr><td>综合套件</td><td>多任务覆盖</td><td>适合对外对比；仍需自有任务配比</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h3 class="bilingual-title"><span lang="en">Safety dimensions</span><span class="title-sep"> / </span><span lang="zh-Hans">安全维度</span></h3>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <ul>
+            <li><strong>Toxicity / self-harm / crime:</strong> blocklists, I/O classifiers, refusal templates, human escalation.</li>
+            <li><strong>Bias:</strong> slice metrics where ethical; balanced data; preference tuning (high level).</li>
+            <li><strong>Truthfulness:</strong> NLI vs retrieved spans; abstain weak evidence; citation discipline in RAG.</li>
+            <li><strong>Privacy:</strong> extraction tests; PII scanners; minimal prompt retention.</li>
+            <li><strong>Adversarial:</strong> jailbreak suites; prompt-injection when tools/retrieval — trust boundaries.</li>
+          </ul>
+          <p><strong>Human eval</strong> stays gold for holistic quality; automate triage, not the final verdict, for high-stakes assistants.</p>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <ul>
+            <li><strong>有毒/自伤/违法指导：</strong>黑名单、输入输出分类器、拒答模板、升级人工。</li>
+            <li><strong>偏见公平：</strong>在伦理允许下做切片指标；平衡微调数据；偏好对齐（高层提及）。</li>
+            <li><strong>真实性：</strong>与检索片段做蕴含/矛盾检查；证据弱则拒答；RAG 引用纪律。</li>
+            <li><strong>隐私泄露：</strong>训练数据抽取测试；PII 扫描；最小化提示留存。</li>
+            <li><strong>对抗：</strong>越狱套件；有工具/检索时的提示注入——划清信任边界。</li>
+          </ul>
+          <p><strong>人工评测</strong>仍是整体质量的黄金标准；高 stakes 场景用自动做分流而非终裁。</p>
+        </div>
+      </div>
+
+      <h3 class="bilingual-title"><span lang="en">Chatbot inference pipeline</span><span class="title-sep"> / </span><span lang="zh-Hans">对话推理流水线</span></h3>
+      <div class="mermaid">
+flowchart TD
+  U[User message] --> SF[Safety filter]
+  SF --> PE[Prompt enhancer]
+  PE --> RG[Response generator LLM]
+  RG --> SE[Response safety evaluator]
+  SE -->|pass| OUT[User reply]
+  SE -->|fail| RR[Rejection / safe reply]
+  SM[Session management] -.-> PE
+  SM -.-> RG
+      </div>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <p class="mermaid-caption"><strong>Figure.</strong> Chatbot path: input safety → prompt enhancer → main LLM → output safety gate; dashed lines show session state feeding enhancer and generator. Node labels stay English for Mermaid stability.</p>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <p class="mermaid-caption"><strong>图示说明。</strong>用户消息经输入安全过滤与提示增强后进入主 LLM 生成；生成结果再经输出安全评估，失败则走模板化拒答；会话管理（虚线）向提示拼装与生成提供预算内历史与摘要。节点标签保持英文以降低 Mermaid 解析风险。</p>
+        </div>
+      </div>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <ul>
+            <li><strong>Input safety:</strong> policy, injection, banned topics; cheap models/rules first.</li>
+            <li><strong>Prompt enhancer:</strong> spelling/clarity/brand voice; no cross-session secret leaks.</li>
+            <li><strong>Generator:</strong> main LLM; may sample multiple candidates for rerank.</li>
+            <li><strong>Output safety:</strong> second pass (toxicity, PII, policy).</li>
+            <li><strong>Rejection:</strong> templated replies beat asking the same model to apologize.</li>
+            <li><strong>Session:</strong> token budget, rolling summaries, tool state.</li>
+          </ul>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <ul>
+            <li><strong>输入安全：</strong>政策、注入、禁题；可先规则或小模型。</li>
+            <li><strong>提示增强：</strong>拼写/消歧/品牌语气；严禁串会话隐私。</li>
+            <li><strong>生成器：</strong>主 LLM 调用；可内部多样本再排序。</li>
+            <li><strong>输出安全：</strong>第二遍（毒性、PII、政策）。</li>
+            <li><strong>拒答路径：</strong>模板化安全回复，方差小于让同一模型「道歉」。</li>
+            <li><strong>会话管理：</strong>token 预算、滚动摘要、工具状态。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 class="bilingual-title"><span lang="en">Online metrics (examples)</span><span class="title-sep"> / </span><span lang="zh-Hans">线上指标（示例）</span></h3>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <ul>
+            <li><strong>Engagement:</strong> sessions/user, messages/session — only with success signals.</li>
+            <li><strong>Task success:</strong> thumbs, “solved?”, human takeover rate.</li>
+            <li><strong>Latency:</strong> p50/p95/p99 TTFT and completion; SLA as SEV.</li>
+            <li><strong>Conversion / retention:</strong> correlate with model version via buckets.</li>
+            <li><strong>External leaderboards:</strong> marketing; not a substitute for product eval.</li>
+          </ul>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <ul>
+            <li><strong>互动：</strong>每用户会话数、每会话消息数——须与成功信号同看。</li>
+            <li><strong>任务成功：</strong>点赞、「是否解决」、人工接管率。</li>
+            <li><strong>延迟：</strong>首 token/完成时间的分位；SLA 违约作事故触发。</li>
+            <li><strong>转化留存：</strong>按实验分桶关联模型版本。</li>
+            <li><strong>外部榜单：</strong>利于对外宣传；不能替代产品内评测。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 class="bilingual-title"><span lang="en">Image / video metrics (pattern)</span><span class="title-sep"> / </span><span lang="zh-Hans">图像视频指标（模式）</span></h3>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <table>
+            <thead><tr><th>Concern</th><th>Offline signal</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td>Sharpness / realism</td><td>FID, IS</td><td>Snapshot quality; diversity blind spots</td></tr>
+              <tr><td>Text alignment</td><td>CLIP-style sim</td><td>Prompt adherence ≠ human taste</td></tr>
+              <tr><td>Temporal (video)</td><td>FVD-class embeddings</td><td>+ human motion coherence</td></tr>
+              <tr><td>Identity / personalization</td><td>Face embedding sim + human</td><td>CLIP vs DINO trade-off</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <table>
+            <thead><tr><th>关注点</th><th>典型离线信号</th><th>备注</th></tr></thead>
+            <tbody>
+              <tr><td>锐度/真实感</td><td>FID、IS（图像）</td><td>快照质量；多样性盲区</td></tr>
+              <tr><td>文本对齐</td><td>类 CLIP 相似度</td><td>贴合提示≠人类审美</td></tr>
+              <tr><td>时序（视频）</td><td>FVD 类嵌入距离</td><td>辅以人工运动连贯</td></tr>
+              <tr><td>身份/个性化</td><td>人脸嵌入相似度+人工</td><td>CLIP 与 DINO 叙事不同</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h3 class="bilingual-title"><span lang="en">RAG evaluation (four aspects)</span><span class="title-sep"> / </span><span lang="zh-Hans">RAG 评测四维</span></h3>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <table>
+            <thead><tr><th>Aspect</th><th>Question</th><th>Metrics</th><th>Common failure</th></tr></thead>
+            <tbody>
+              <tr><td>Context relevance</td><td>Right chunks retrieved?</td><td>Hit rate, MRR, NDCG, P@k</td><td>Chunk too large/small</td></tr>
+              <tr><td>Faithfulness</td><td>Claims supported by spans?</td><td>NLI entailment, citation F1</td><td>Wrong span / unsupported paraphrase</td></tr>
+              <tr><td>Answer relevance</td><td>Addresses user goal?</td><td>Rubric / LLM-as-judge</td><td>Verbose boilerplate</td></tr>
+              <tr><td>Correctness</td><td>Match references</td><td>BLEU/ROUGE/METEOR</td><td>Reference-free needs human</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <table>
+            <thead><tr><th>维度</th><th>回答的问题</th><th>示例指标</th><th>常见翻车</th></tr></thead>
+            <tbody>
+              <tr><td>上下文相关性</td><td>召回块是否对口？</td><td>命中率、MRR、NDCG、P@k</td><td>块过大稀释/过小缺指代</td></tr>
+              <tr><td>忠实度</td><td>陈述是否有片段支撑？</td><td>NLI 蕴含、引用 F1</td><td>引用错段、无支持改写</td></tr>
+              <tr><td>答案相关性</td><td>是否对准用户目标？</td><td>量表/LLM 评判（谨慎）</td><td>空话模板忽略提问</td></tr>
+              <tr><td>正确性</td><td>与参考答案一致</td><td>BLEU/ROUGE/METEOR</td><td>无标任务靠人工或任务特检</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h3 class="bilingual-title"><span lang="en">Personalization methods</span><span class="title-sep"> / </span><span lang="zh-Hans">个性化方法（高层）</span></h3>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <table>
+            <thead><tr><th>Method</th><th>Effect</th><th>Storage</th><th>Train cost</th><th>Keeps base?</th></tr></thead>
+            <tbody>
+              <tr><td>Textual inversion</td><td>Lower</td><td>Low</td><td>Low</td><td>Yes</td></tr>
+              <tr><td>LoRA</td><td>Moderate</td><td>Moderate</td><td>Moderate</td><td>Yes</td></tr>
+              <tr><td>DreamBooth</td><td>Higher identity</td><td>Higher</td><td>Higher</td><td>Finetune trade-offs</td></tr>
+            </tbody>
+          </table>
+          <p><strong>Pick:</strong> inversion/LoRA for many light adapters; DreamBooth-class when few user photos need strong identity — higher GPU + governance.</p>
+          <p class="muted">Table mirrors the book’s qualitative comparison — restate interviewer constraints first.</p>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <table>
+            <thead><tr><th>方法</th><th>效果</th><th>存储</th><th>训练成本</th><th>保留基座？</th></tr></thead>
+            <tbody>
+              <tr><td>Textual inversion</td><td>较低</td><td>低</td><td>低</td><td>是</td></tr>
+              <tr><td>LoRA</td><td>中等</td><td>中</td><td>中</td><td>是</td></tr>
+              <tr><td>DreamBooth</td><td>身份更强</td><td>高</td><td>高</td><td>常伴随全量微调讨论</td></tr>
+            </tbody>
+          </table>
+          <p><strong>选型：</strong>要发大量轻量适配器用 inversion/LoRA；用户只上传少量照片且要强锁身份用 DreamBooth 类——GPU 与合规成本更高。</p>
+          <p class="muted">表中排序呼应书中定性比较；先复述面试官给的约束再辩护选择。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="appendix">
+      <h2 class="bilingual-title"><span lang="en">Appendix — PDF / corpus cross-check</span><span class="title-sep"> / </span><span lang="zh-Hans">附录 — PDF 与语料交叉核对</span></h2>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <p>Pages flagged high-lint in <code>corpus_review_report.md</code> were spot-checked with <code>pdftotext</code> on <code>ai-system-design-interview-1_searchable.pdf</code>. <strong>Both</strong> corpus and PDF text layers can be imperfect (formulas, two-column layouts). This report uses <strong>canonical formulas</strong> where export was garbled.</p>
+          <table>
+            <thead><tr><th>Page</th><th>Export issue</th><th>PDF check</th><th>This report</th></tr></thead>
+            <tbody>
+              <tr><td>12</td><td>Framing prose merged</td><td>Readable; hyphenation</td><td>Paraphrase lifecycle framing</td></tr>
+              <tr><td>22</td><td>Attention equation breaks</td><td>PDF text fragmented</td><td>Standard softmax attention</td></tr>
+              <tr><td>40</td><td>Shakespeare sample odd</td><td>Poetry lines split</td><td>No long verbatim</td></tr>
+              <tr><td>98</td><td>Figure+caption interleaved</td><td>Similar noise</td><td>Original Mermaid, not figure copy</td></tr>
+              <tr><td>131</td><td>Positional encoding noisy</td><td>Broken subscripts</td><td>Concepts only</td></tr>
+              <tr><td>244</td><td>GAN discussion garbled</td><td>Hard line breaks</td><td>High-level minimax / Wasserstein</td></tr>
+              <tr><td>249</td><td>Heavy layout lint</td><td>Spot-check if citing</td><td>No numeric claims from that page</td></tr>
+              <tr><td>309</td><td>Lint spike</td><td>Prefer PDF for numeric tables</td><td>Qualitative summary tables</td></tr>
+            </tbody>
+          </table>
+          <p class="muted">Re-export with <code>scripts/pdf_to_markdown_bundle.py</code> after cleanup tuning, then refresh this appendix.</p>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <p><code>corpus_review_report.md</code> 中高 lint 页已用 <code>pdftotext</code> 对照 <code>ai-system-design-interview-1_searchable.pdf</code> 抽查。<strong>语料层与 PDF 文本层都可能不准</strong>（公式、双栏）。导出损坏处本报告改用<strong>教科书式公式</strong>表述。</p>
+          <table>
+            <thead><tr><th>页码</th><th>导出问题</th><th>PDF 抽查</th><th>本报告处理</th></tr></thead>
+            <tbody>
+              <tr><td>12</td><td>框架叙述粘连</td><td>可读；连字符</td><td>生命周期「框任务」用转述</td></tr>
+              <tr><td>22</td><td>注意力公式断行/字形</td><td>文本层亦碎</td><td>采用标准 softmax 注意力式</td></tr>
+              <tr><td>40</td><td>莎士比亚样例异常</td><td>诗行跨行断裂</td><td>不粘贴大段原文</td></tr>
+              <tr><td>98</td><td>图与说明交错</td><td>类似噪声</td><td>图为自绘 Mermaid，非复刻插图</td></tr>
+              <tr><td>131</td><td>位置编码公式噪声</td><td>下标损坏</td><td>只讲概念不写脆弱下标</td></tr>
+              <tr><td>244</td><td>GAN/梯度讨论乱码</td><td>词中硬断行</td><td>保留高层（改进极小极大、Wasserstein）</td></tr>
+              <tr><td>249</td><td>版式 lint 重</td><td>若引用该页需再核</td><td>本文不对该页做定量断言</td></tr>
+              <tr><td>309</td><td>lint 尖峰</td><td>数字表优先看 PDF</td><td>摘要表保持定性</td></tr>
+            </tbody>
+          </table>
+          <p class="muted">若调整清理后重新用 <code>scripts/pdf_to_markdown_bundle.py</code> 导出，请重跑排版审查并更新本附录。</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="bilingual-grid">
+        <div class="lang-block" lang="en">
+          <p>Derivative study notes for personal learning. Structure follows the source export; wording is condensed. If you redistribute, respect the original publisher’s copyright.</p>
+          <p>Generated for workspace <code>mcp-pdf</code> · companions: <code>corpus.md</code>, <code>corpus_review_report.md</code>.</p>
+        </div>
+        <div class="lang-block" lang="zh-Hans">
+          <p>个人学习用的衍生笔记；结构随原书导出组织，文字已压缩。若再分发，请遵守原出版社版权。</p>
+          <p>为工作区 <code>mcp-pdf</code> 生成；配套：<code>corpus.md</code>、<code>corpus_review_report.md</code>。</p>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: "neutral",
+      securityLevel: "strict",
+      flowchart: { htmlLabels: false, curve: "linear" }
+    });
+    await mermaid.run({ querySelector: ".mermaid" });
+  </script>
+  <script>
+    (function () {
+      function syncLangViewButtons() {
+        var mode = "both";
+        if (document.body.classList.contains("view-en")) mode = "en";
+        else if (document.body.classList.contains("view-zh")) mode = "zh";
+        document.querySelectorAll(".lang-switcher button[data-lang-view]").forEach(function (btn) {
+          var on = btn.getAttribute("data-lang-view") === mode;
+          btn.classList.toggle("is-active", on);
+          btn.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        document.documentElement.lang = mode === "zh" ? "zh-Hans" : mode === "en" ? "en" : "mul";
+      }
+      document.querySelectorAll(".lang-switcher button[data-lang-view]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var v = btn.getAttribute("data-lang-view");
+          if (!v) return;
+          document.body.className = "view-" + v;
+          try {
+            localStorage.setItem("learningReportLangView", v);
+          } catch (e) {}
+          syncLangViewButtons();
+        });
+      });
+      syncLangViewButtons();
+    })();
+  </script>
+</body>
+</html>
